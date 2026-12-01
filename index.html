@@ -335,6 +335,17 @@ window.addEventListener('DOMContentLoaded', () => {
   term.open(screenEl);
   fitAddon.fit();
 
+  /* don't trap the page scroll: wheel scrolls the page unless you've clicked into the
+     terminal, and even then it hands off to the page at the top/bottom of the scrollback */
+  screenEl.addEventListener('wheel', (e) => {
+    const buf = term.buffer.active, focused = termEl.contains(document.activeElement);
+    const atTop = buf.viewportY <= 0, atBottom = buf.viewportY >= buf.baseY;
+    if (!focused || (e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)){
+      e.preventDefault(); e.stopPropagation();
+      window.scrollBy({ top: e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), left: 0 });
+    }
+  }, { capture: true, passive: false });
+
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { try { fitAddon.fit(); } catch(_){} }, 100); });
 
